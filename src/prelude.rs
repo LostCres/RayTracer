@@ -1,5 +1,5 @@
 pub use crate::camera::Camera;
-pub use crate::color::write_color;
+pub use crate::color::{u32_color, write_color};
 pub use crate::hittable::{HitRecord, Hittable};
 pub use crate::hittable_list::HittableList;
 pub use crate::interval::Interval;
@@ -12,10 +12,12 @@ pub use std::fs::File;
 pub use std::io::{BufWriter, Write};
 pub use std::sync::Arc;
 
+//window
+pub use minifb::{Key, Window, WindowOptions};
+
 use rand;
 
 //constants
-
 pub const INFINITY: f64 = f64::INFINITY;
 pub const NEG_INFINITY: f64 = f64::NEG_INFINITY;
 pub const PI: f64 = 3.1415926535897932385;

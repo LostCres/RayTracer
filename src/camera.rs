@@ -4,7 +4,7 @@ pub struct Camera {
     pub image_width: usize,
     pub sample_per_pixel: usize,
     pub max_depth: usize,
-    image_height: usize, // Rendered image image_height
+    pub image_height: usize, // Rendered image image_height
     pixel_sample_scale: f64,
     center: Point3,       // Camera center
     pixel00_loc: Point3,  // Location of pixel 0, 0
@@ -27,10 +27,18 @@ impl Camera {
             pixel_delta_v: DVec3::ZERO,
         }
     }
-    pub fn render(&mut self, world: &dyn Hittable) -> std::io::Result<()> {
+    pub fn render(
+        &mut self,
+        world: &dyn Hittable,
+        window: &mut Window,
+        buffer: &mut Vec<u32>,
+    ) -> std::io::Result<()> {
         self.initialize();
+
         let file = File::create("image.ppm")?;
         let mut writer = BufWriter::new(file);
+
+        buffer.resize(self.image_width * self.image_height, 0); //window rendering
 
         writeln!(
             writer,
@@ -39,10 +47,13 @@ impl Camera {
         )?;
 
         for j in 0..self.image_height {
-            print!(
-                "\rScanlines completed: {:.2}%",
+            let progress = format!(
+                "RayTracer | Progress: {:.2}%",
                 (j as f32 / self.image_height as f32) * 100.0
             );
+            print!("\r{}", progress);
+            window.set_title(&progress); //window rendering
+
             for i in 0..self.image_width {
                 let mut pixel_color = color(0.0, 0.0, 0.0);
                 for _ in 0..self.sample_per_pixel {
@@ -50,10 +61,14 @@ impl Camera {
                     pixel_color += Self::ray_color(&r, self.max_depth, world);
                 }
                 write_color(&mut writer, self.pixel_sample_scale * pixel_color)?;
+                buffer[j * self.image_width + i] = u32_color(self.pixel_sample_scale * pixel_color); //window rendering
             }
             writeln!(writer, "")?;
+            window
+                .update_with_buffer(&buffer, self.image_width, self.image_height)
+                .unwrap(); //window rendering
         }
-        print!("\rDone.                      ");
+        print!("\rDone.                        ");
         writer.flush()?;
         Ok(())
     }
