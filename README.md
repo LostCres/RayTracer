@@ -1,0 +1,3 @@
+### RayTracer
+---
+output - `image.ppm`
