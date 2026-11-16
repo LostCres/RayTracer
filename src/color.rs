@@ -1,11 +1,21 @@
 use crate::prelude::*;
 
 pub fn write_color(writer: &mut BufWriter<File>, pixel_color: Color) -> std::io::Result<()> {
-    let intensity = Interval::new(0.000, 0.999);
-    let r = (256.0 * intensity.clamp(pixel_color.x)) as u8;
-    let g = (256.0 * intensity.clamp(pixel_color.y)) as u8;
-    let b = (256.0 * intensity.clamp(pixel_color.z)) as u8;
+    let r = linear_to_gamma(pixel_color.x);
+    let g = linear_to_gamma(pixel_color.y);
+    let b = linear_to_gamma(pixel_color.z);
 
-    writeln!(writer, "{r} {g} {b}")?;
+    let intensity = Interval::new(0.000, 0.999);
+
+    let rbyte = (256.0 * intensity.clamp(r)) as u8;
+    let gbyte = (256.0 * intensity.clamp(g)) as u8;
+    let bbyte = (256.0 * intensity.clamp(b)) as u8;
+
+    write!(writer, "{rbyte}\t{gbyte}\t{bbyte}\t")?;
     Ok(())
+}
+
+#[inline]
+pub fn linear_to_gamma(linear_component: f64) -> f64 {
+    linear_component.sqrt()
 }

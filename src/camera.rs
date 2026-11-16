@@ -13,17 +13,12 @@ pub struct Camera {
 }
 
 impl Camera {
-    pub fn new(
-        aspect_ratio: f64,
-        image_width: usize,
-        sample_per_pixel: usize,
-        max_depth: usize,
-    ) -> Self {
+    pub fn new() -> Self {
         Self {
-            aspect_ratio,
-            image_width,
-            sample_per_pixel,
-            max_depth,
+            aspect_ratio: 16.0 / 9.0,
+            image_width: 400,
+            sample_per_pixel: 100,
+            max_depth: 10,
             image_height: 1,
             center: Point3::ZERO,
             pixel_sample_scale: 0.0,
@@ -44,7 +39,10 @@ impl Camera {
         )?;
 
         for j in 0..self.image_height {
-            print!("\rScanlines remaining {}", self.image_height - j);
+            print!(
+                "\rScanlines completed: {:.2}%",
+                (j as f32 / self.image_height as f32) * 100.0
+            );
             for i in 0..self.image_width {
                 let mut pixel_color = color(0.0, 0.0, 0.0);
                 for _ in 0..self.sample_per_pixel {
@@ -88,12 +86,12 @@ impl Camera {
         }
         let mut rec = HitRecord::default();
         if world.hit(r, Interval::new(0.001, INFINITY), &mut rec) {
-            let direction = rand_on_hemisphere(rec.normal);
+            let direction = rec.normal + rand_unit_vec3();
             return 0.5 * Self::ray_color(&Ray::new(rec.p, direction), depth - 1, world);
         }
         let unit_direction = r.dir.normalize();
         let a = 0.5 * (unit_direction.y + 1.0);
-        (1.0 - a) * color(1.0, 0.0, 0.0) + a * color(0.5, 0.7, 1.0)
+        (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0)
     }
 
     fn get_ray(&self, i: usize, j: usize) -> Ray {
