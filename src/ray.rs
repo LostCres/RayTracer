@@ -1,6 +1,6 @@
 use crate::prelude::*;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub struct Ray {
     pub orig: Point3,
     pub dir: DVec3,

@@ -3,6 +3,7 @@ pub use crate::color::write_color;
 pub use crate::hittable::{HitRecord, Hittable};
 pub use crate::hittable_list::HittableList;
 pub use crate::interval::Interval;
+pub use crate::material::{Lambertian, Material, Metal};
 pub use crate::ray::Ray;
 pub use crate::sphere::Sphere;
 
@@ -67,4 +68,9 @@ pub fn rand_on_hemisphere(normal: DVec3) -> DVec3 {
     } else {
         -on_unit_sphere
     }
+}
+
+pub fn near_zero(v: DVec3) -> bool {
+    const S: f64 = 1e-8;
+    v.x.abs() < S && v.y.abs() < S && v.z.abs() < S
 }

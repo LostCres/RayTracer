@@ -86,8 +86,15 @@ impl Camera {
         }
         let mut rec = HitRecord::default();
         if world.hit(r, Interval::new(0.001, INFINITY), &mut rec) {
-            let direction = rec.normal + rand_unit_vec3();
-            return 0.5 * Self::ray_color(&Ray::new(rec.p, direction), depth - 1, world);
+            let mut scattered = Ray::default();
+            let mut attenuation = Color::default();
+            if let Some(mat) = &rec.mat {
+                if mat.scatter(r, &rec, &mut attenuation, &mut scattered) {
+                    return attenuation * Self::ray_color(&scattered, depth - 1, world);
+                }
+            }
+
+            color(0.0, 0.0, 0.0);
         }
         let unit_direction = r.dir.normalize();
         let a = 0.5 * (unit_direction.y + 1.0);
