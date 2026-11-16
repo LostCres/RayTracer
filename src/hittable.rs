@@ -3,14 +3,14 @@ use crate::prelude::*;
 #[derive(Clone, Copy, Default)]
 pub struct HitRecord {
     pub p: Point3,
-    pub normal: Vec3,
-    pub t: f32,
+    pub normal: DVec3,
+    pub t: f64,
     pub front_face: bool,
 }
 
 impl HitRecord {
-    pub fn set_face_normal(&mut self, r: &Ray, outward_normal: &Vec3) {
-        self.front_face = Vec3::dot(r.dir, *outward_normal) < 0.0;
+    pub fn set_face_normal(&mut self, r: &Ray, outward_normal: &DVec3) {
+        self.front_face = DVec3::dot(r.dir, *outward_normal) < 0.0;
         self.normal = if self.front_face {
             *outward_normal
         } else {
