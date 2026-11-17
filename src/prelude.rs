@@ -34,6 +34,11 @@ pub fn point3(x: f64, y: f64, z: f64) -> Point3 {
     DVec3::new(x, y, z)
 }
 #[inline]
+pub fn ray(orig: DVec3, dir: DVec3) -> Ray {
+    Ray::new(orig, dir)
+}
+
+#[inline]
 pub fn rand_f64() -> f64 {
     rand::random::<f64>()
 }
@@ -78,4 +83,14 @@ pub fn rand_on_hemisphere(normal: &DVec3) -> DVec3 {
 pub fn near_zero(v: DVec3) -> bool {
     const S: f64 = 1e-8;
     v.x.abs() < S && v.y.abs() < S && v.z.abs() < S
+}
+
+#[inline]
+pub fn rand_in_unit_disk() -> DVec3 {
+    loop {
+        let p = dvec3(rand_f64_range(-1.0, 1.0), rand_f64_range(-1.0, 1.0), 0.0);
+        if p.length_squared() < 1.0 {
+            return p;
+        }
+    }
 }

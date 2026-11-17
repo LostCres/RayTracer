@@ -27,45 +27,69 @@ fn main() {
     //world
     let mut world = HittableList::default();
 
-    let mat_ground = Arc::new(Lambertian::new(color(0.8, 0.8, 0.0)));
-    let mat_sphere = Arc::new(Lambertian::new(color(0.1, 0.2, 0.5)));
-    let mat_metal = Arc::new(Metal::new(color(0.8, 0.8, 0.8), 1.0));
-    let mat_dielec = Arc::new(Dielectric::new(1.50));
-    let mat_bubble = Arc::new(Dielectric::new(1.00 / 1.50));
+    let ground_material = Arc::new(Lambertian::new(color(0.5, 0.5, 0.5)));
+    world.add(Arc::new(Sphere::new(
+        point3(0.0, -1000.0, 0.0),
+        1000.0,
+        ground_material,
+    )));
 
+    for a in -11..11 {
+        for b in -11..11 {
+            let choose_mat = rand_f64();
+            let center = point3(
+                a as f64 + 0.9 * rand_f64(),
+                0.2,
+                b as f64 + 0.9 * rand_f64(),
+            );
+
+            if (center - point3(4.0, 0.2, 0.0)).length() > 0.9 {
+                let sphere_material: Arc<dyn Material> = if choose_mat < 0.8 {
+                    // diffuse
+                    let albedo = rand_dvec3() * rand_dvec3();
+                    Arc::new(Lambertian::new(albedo))
+                } else if choose_mat < 0.95 {
+                    // metal
+                    let albedo = rand_dvec3_range(0.5, 1.0);
+                    let fuzz = rand_f64_range(0.0, 0.5);
+                    Arc::new(Metal::new(albedo, fuzz))
+                } else {
+                    // glass
+                    Arc::new(Dielectric::new(1.5))
+                };
+
+                world.add(Arc::new(Sphere::new(center, 0.2, sphere_material)));
+            }
+        }
+    }
+
+    let material1 = Arc::new(Dielectric::new(1.5));
+    world.add(Arc::new(Sphere::new(point3(0.0, 1.0, 0.0), 1.0, material1)));
+
+    let material2 = Arc::new(Lambertian::new(color(0.4, 0.2, 0.1)));
     world.add(Arc::new(Sphere::new(
-        point3(0.0, 0.0, -1.2),
-        0.5,
-        mat_sphere,
+        point3(-4.0, 1.0, 0.0),
+        1.0,
+        material2,
     )));
-    world.add(Arc::new(Sphere::new(
-        point3(1.0, 0.0, -1.0),
-        0.5,
-        mat_metal,
-    )));
-    world.add(Arc::new(Sphere::new(
-        point3(-1.0, 0.0, -1.0),
-        0.5,
-        mat_dielec,
-    )));
-    world.add(Arc::new(Sphere::new(
-        point3(-1.0, 0.0, -1.0),
-        0.4,
-        mat_bubble,
-    )));
-    world.add(Arc::new(Sphere::new(
-        point3(0.0, -100.5, -1.0),
-        100.0,
-        mat_ground,
-    )));
+
+    let material3 = Arc::new(Metal::new(color(0.7, 0.6, 0.5), 0.0));
+    world.add(Arc::new(Sphere::new(point3(4.0, 1.0, 0.0), 1.0, material3)));
 
     //camera
     let mut cam = Camera::new();
     cam.aspect_ratio = 16.0 / 9.0;
-    cam.image_width = 720;
-    cam.sample_per_pixel = 500;
-    cam.max_depth = 50;
-    cam.vfov = 90.0;
+    cam.image_width = 360;
+    cam.sample_per_pixel = 50;
+    cam.max_depth = 20;
+
+    cam.vfov = 20.0;
+    cam.lookfrom = point3(13.0, 2.0, 3.0);
+    cam.lookat = point3(0.0, 0.0, 0.0);
+    cam.vup = dvec3(0.0, 1.0, 0.0);
+
+    cam.defocus_angle = 0.6;
+    cam.focus_dist = 10.0;
 
     //render
     cam.render(&world, &mut window, &mut buffer).unwrap();

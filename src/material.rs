@@ -1,7 +1,3 @@
-use std::arch::x86_64::_MM_FROUND_CUR_DIRECTION;
-
-use glam::Vec3;
-
 use crate::prelude::*;
 
 pub trait Material {
@@ -63,7 +59,7 @@ impl Material for Lambertian {
         if near_zero(scatter_direction) {
             scatter_direction = rec.normal;
         }
-        *scattered = Ray::new(rec.p, scatter_direction);
+        *scattered = ray(rec.p, scatter_direction);
         *attenuation = self.albedo;
         true
     }
@@ -79,7 +75,7 @@ impl Material for Metal {
     ) -> bool {
         let mut reflected = r_in.dir.reflect(rec.normal);
         reflected = reflected.normalize() + (self.fuzz * rand_unit_dvec3());
-        *scattered = Ray::new(rec.p, reflected);
+        *scattered = ray(rec.p, reflected);
         *attenuation = self.albedo;
         scattered.dir.dot(rec.normal) > 0.0
     }
@@ -110,7 +106,7 @@ impl Material for Dielectric {
             unit_direction.refract(rec.normal, ri)
         };
 
-        *scattered = Ray::new(rec.p, direction);
+        *scattered = ray(rec.p, direction);
         *attenuation = color(1.0, 1.0, 1.0);
         true
     }

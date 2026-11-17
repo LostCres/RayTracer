@@ -6,11 +6,18 @@ pub struct Camera {
     pub max_depth: usize,
     pub image_height: usize, // Rendered image image_height
     pub vfov: f64,
+    pub lookfrom: DVec3,
+    pub lookat: DVec3,
+    pub vup: DVec3,
+    pub defocus_angle: f64,
+    pub focus_dist: f64,
     pixel_sample_scale: f64,
     center: Point3,       // Camera center
     pixel00_loc: Point3,  // Location of pixel 0, 0
     pixel_delta_u: DVec3, // Offset to pixel to the right
     pixel_delta_v: DVec3,
+    defocus_disk_u: DVec3,
+    defocus_disk_v: DVec3,
 }
 
 impl Camera {
@@ -22,11 +29,18 @@ impl Camera {
             max_depth: 10,
             image_height: 1,
             vfov: 90.0,
+            lookfrom: dvec3(0.0, 0.0, 0.0),
+            lookat: dvec3(0.0, 0.0, -1.0),
+            vup: dvec3(0.0, 1.0, 0.0),
+            defocus_angle: 0.0,
+            focus_dist: 10.0,
             center: Point3::ZERO,
             pixel_sample_scale: 0.0,
             pixel00_loc: Point3::ZERO,
             pixel_delta_u: DVec3::ZERO,
             pixel_delta_v: DVec3::ZERO,
+            defocus_disk_u: DVec3::ZERO,
+            defocus_disk_v: DVec3::ZERO,
         }
     }
     pub fn render(
@@ -94,23 +108,32 @@ impl Camera {
 
         self.pixel_sample_scale = 1.0 / self.sample_per_pixel as f64;
 
-        let focal_length = 1.0;
+        self.center = self.lookfrom;
+
+        let focal_length = (self.lookfrom - self.lookat).length();
         let theta = self.vfov.to_radians();
         let h = (theta / 2.0).tan();
-        let viewport_height = 2.0 * h * focal_length;
+        let viewport_height = 2.0 * h * self.focus_dist;
         let viewport_width = viewport_height * (self.image_width as f64 / self.image_height as f64);
-        self.center = point3(0.0, 0.0, 0.0);
 
-        let viewport_u = dvec3(viewport_width, 0.0, 0.0);
-        let viewport_v = dvec3(0.0, -viewport_height, 0.0);
+        let w = (self.lookfrom - self.lookat).normalize();
+        let u = self.vup.cross(w).normalize();
+        let v = w.cross(u);
+
+        let viewport_u = viewport_width * u;
+        let viewport_v = viewport_height * -v;
 
         self.pixel_delta_u = viewport_u / self.image_width as f64;
         self.pixel_delta_v = viewport_v / self.image_height as f64;
 
         let pixel_upper_left =
-            self.center - dvec3(0.0, 0.0, focal_length) - viewport_u * 0.5 - viewport_v * 0.5;
+            self.center - (self.focus_dist * w) - viewport_u * 0.5 - viewport_v * 0.5;
 
         self.pixel00_loc = pixel_upper_left + 0.5 * (self.pixel_delta_u + self.pixel_delta_v);
+
+        let defocus_radius = self.focus_dist * (self.defocus_angle / 2.0).to_radians();
+        self.defocus_disk_u = u * defocus_radius;
+        self.defocus_disk_v = v * defocus_radius;
     }
 
     fn ray_color(r: &Ray, depth: usize, world: &dyn Hittable) -> Color {
@@ -139,12 +162,20 @@ impl Camera {
         let pixel_sample = self.pixel00_loc
             + ((i as f64 + offset.x) * self.pixel_delta_u)
             + ((j as f64 + offset.y) * self.pixel_delta_v);
-        let ray_origin = self.center;
+        let ray_origin = if self.defocus_angle <= 0.0 {
+            self.center
+        } else {
+            self.defocus_disk_sample()
+        };
         let ray_direction = pixel_sample - ray_origin;
-        Ray::new(ray_origin, ray_direction)
+        ray(ray_origin, ray_direction)
     }
 
     fn sample_square(&self) -> DVec3 {
         dvec3(rand_f64() - 0.5, rand_f64() - 0.5, 0.0)
+    }
+    fn defocus_disk_sample(&self) -> Point3 {
+        let p = rand_in_unit_disk();
+        self.center + (p[0] * self.defocus_disk_u) + (p[1] * self.defocus_disk_v)
     }
 }
