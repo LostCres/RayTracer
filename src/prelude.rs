@@ -34,8 +34,8 @@ pub fn point3(x: f64, y: f64, z: f64) -> Point3 {
     DVec3::new(x, y, z)
 }
 #[inline]
-pub fn ray(orig: DVec3, dir: DVec3) -> Ray {
-    Ray::new(orig, dir)
+pub fn ray(orig: DVec3, dir: DVec3, tm: f64) -> Ray {
+    Ray::new(orig, dir, tm)
 }
 
 #[inline]

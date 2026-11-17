@@ -50,7 +50,7 @@ impl Dielectric {
 impl Material for Lambertian {
     fn scatter(
         &self,
-        _r_in: &Ray,
+        r_in: &Ray,
         rec: &HitRecord,
         attenuation: &mut Color,
         scattered: &mut Ray,
@@ -59,7 +59,7 @@ impl Material for Lambertian {
         if near_zero(scatter_direction) {
             scatter_direction = rec.normal;
         }
-        *scattered = ray(rec.p, scatter_direction);
+        *scattered = ray(rec.p, scatter_direction, r_in.time());
         *attenuation = self.albedo;
         true
     }
@@ -73,11 +73,11 @@ impl Material for Metal {
         attenuation: &mut Color,
         scattered: &mut Ray,
     ) -> bool {
-        let mut reflected = r_in.dir.reflect(rec.normal);
+        let mut reflected = r_in.dir().reflect(rec.normal);
         reflected = reflected.normalize() + (self.fuzz * rand_unit_dvec3());
-        *scattered = ray(rec.p, reflected);
+        *scattered = ray(rec.p, reflected, r_in.time());
         *attenuation = self.albedo;
-        scattered.dir.dot(rec.normal) > 0.0
+        scattered.dir().dot(rec.normal) > 0.0
     }
 }
 
@@ -94,7 +94,7 @@ impl Material for Dielectric {
         } else {
             self.ior
         };
-        let unit_direction = r_in.dir.normalize();
+        let unit_direction = r_in.dir().normalize();
         let cos_theta = (-unit_direction).dot(rec.normal).min(1.0);
         let sin_theta = (1.0 - cos_theta * cos_theta).sqrt();
 
@@ -106,7 +106,7 @@ impl Material for Dielectric {
             unit_direction.refract(rec.normal, ri)
         };
 
-        *scattered = ray(rec.p, direction);
+        *scattered = ray(rec.p, direction, r_in.time());
         *attenuation = color(1.0, 1.0, 1.0);
         true
     }

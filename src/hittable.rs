@@ -11,7 +11,7 @@ pub struct HitRecord {
 
 impl HitRecord {
     pub fn set_face_normal(&mut self, r: &Ray, outward_normal: &DVec3) {
-        self.front_face = r.dir.dot(*outward_normal) < 0.0;
+        self.front_face = r.dir().dot(*outward_normal) < 0.0;
         self.normal = if self.front_face {
             *outward_normal
         } else {

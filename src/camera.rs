@@ -152,7 +152,7 @@ impl Camera {
 
             return color(0.0, 0.0, 0.0);
         }
-        let unit_direction = r.dir.normalize();
+        let unit_direction = r.dir().normalize();
         let a = 0.5 * (unit_direction.y + 1.0);
         (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0)
     }
@@ -168,7 +168,8 @@ impl Camera {
             self.defocus_disk_sample()
         };
         let ray_direction = pixel_sample - ray_origin;
-        ray(ray_origin, ray_direction)
+        let ray_time = rand_f64();
+        ray(ray_origin, ray_direction, ray_time)
     }
 
     fn sample_square(&self) -> DVec3 {

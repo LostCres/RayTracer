@@ -30,9 +30,12 @@ fn main() {
     let ground_material = Arc::new(Lambertian::new(color(0.5, 0.5, 0.5)));
     world.add(Arc::new(Sphere::new(
         point3(0.0, -1000.0, 0.0),
+        None,
         1000.0,
         ground_material,
     )));
+
+    //small sphere scatter
 
     for a in -11..11 {
         for b in -11..11 {
@@ -42,11 +45,13 @@ fn main() {
                 0.2,
                 b as f64 + 0.9 * rand_f64(),
             );
+            let mut center2 = DVec3::default(); //center2 motion
 
             if (center - point3(4.0, 0.2, 0.0)).length() > 0.9 {
                 let sphere_material: Arc<dyn Material> = if choose_mat < 0.8 {
                     // diffuse
                     let albedo = rand_dvec3() * rand_dvec3();
+                    center2 = center + dvec3(0.0, rand_f64_range(0.0, 0.5), 0.0); //center2 motion
                     Arc::new(Lambertian::new(albedo))
                 } else if choose_mat < 0.95 {
                     // metal
@@ -58,29 +63,40 @@ fn main() {
                     Arc::new(Dielectric::new(1.5))
                 };
 
-                world.add(Arc::new(Sphere::new(center, 0.2, sphere_material)));
+                world.add(Arc::new(Sphere::new(center, center2, 0.2, sphere_material)));
             }
         }
     }
 
     let material1 = Arc::new(Dielectric::new(1.5));
-    world.add(Arc::new(Sphere::new(point3(0.0, 1.0, 0.0), 1.0, material1)));
+    world.add(Arc::new(Sphere::new(
+        point3(0.0, 1.0, 0.0),
+        None,
+        1.0,
+        material1,
+    )));
 
     let material2 = Arc::new(Lambertian::new(color(0.4, 0.2, 0.1)));
     world.add(Arc::new(Sphere::new(
         point3(-4.0, 1.0, 0.0),
+        None,
         1.0,
         material2,
     )));
 
     let material3 = Arc::new(Metal::new(color(0.7, 0.6, 0.5), 0.0));
-    world.add(Arc::new(Sphere::new(point3(4.0, 1.0, 0.0), 1.0, material3)));
+    world.add(Arc::new(Sphere::new(
+        point3(4.0, 1.0, 0.0),
+        None,
+        1.0,
+        material3,
+    )));
 
     //camera
     let mut cam = Camera::new();
     cam.aspect_ratio = 16.0 / 9.0;
-    cam.image_width = 360;
-    cam.sample_per_pixel = 50;
+    cam.image_width = 400;
+    cam.sample_per_pixel = 100;
     cam.max_depth = 20;
 
     cam.vfov = 20.0;
