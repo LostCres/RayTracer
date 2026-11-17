@@ -3,7 +3,7 @@ pub use crate::color::{u32_color, write_color};
 pub use crate::hittable::{HitRecord, Hittable};
 pub use crate::hittable_list::HittableList;
 pub use crate::interval::Interval;
-pub use crate::material::{Lambertian, Material, Metal};
+pub use crate::material::*;
 pub use crate::ray::Ray;
 pub use crate::sphere::Sphere;
 
@@ -25,37 +25,38 @@ pub const PI: f64 = 3.1415926535897932385;
 pub type Color = DVec3;
 pub type Point3 = DVec3;
 
+#[inline]
 pub fn color(r: f64, g: f64, b: f64) -> Color {
     DVec3::new(r, g, b)
 }
-
+#[inline]
 pub fn point3(x: f64, y: f64, z: f64) -> Point3 {
     DVec3::new(x, y, z)
 }
-
-pub fn rand_f32() -> f64 {
+#[inline]
+pub fn rand_f64() -> f64 {
     rand::random::<f64>()
 }
-
-pub fn rand_f32_range(min: f64, max: f64) -> f64 {
-    min + (max - min) * rand_f32()
+#[inline]
+pub fn rand_f64_range(min: f64, max: f64) -> f64 {
+    min + (max - min) * rand_f64()
 }
-
-pub fn rand_vec3() -> DVec3 {
-    DVec3::new(rand_f32(), rand_f32(), rand_f32())
+#[inline]
+pub fn rand_dvec3() -> DVec3 {
+    DVec3::new(rand_f64(), rand_f64(), rand_f64())
 }
-
-pub fn rand_vec3_range(min: f64, max: f64) -> DVec3 {
+#[inline]
+pub fn rand_dvec3_range(min: f64, max: f64) -> DVec3 {
     DVec3::new(
-        rand_f32_range(min, max),
-        rand_f32_range(min, max),
-        rand_f32_range(min, max),
+        rand_f64_range(min, max),
+        rand_f64_range(min, max),
+        rand_f64_range(min, max),
     )
 }
-
-pub fn rand_unit_vec3() -> DVec3 {
+#[inline]
+pub fn rand_unit_dvec3() -> DVec3 {
     loop {
-        let p = rand_vec3_range(-1.0, 1.0);
+        let p = rand_dvec3_range(-1.0, 1.0);
         let lensq = p.length_squared();
         if 1e-38 < lensq && lensq <= 1.0 {
             return p / lensq.sqrt();
@@ -63,15 +64,17 @@ pub fn rand_unit_vec3() -> DVec3 {
     }
 }
 
-pub fn rand_on_hemisphere(normal: DVec3) -> DVec3 {
-    let on_unit_sphere = rand_unit_vec3();
-    if on_unit_sphere.dot(normal) > 0.0 {
+#[inline]
+pub fn rand_on_hemisphere(normal: &DVec3) -> DVec3 {
+    let on_unit_sphere = rand_unit_dvec3();
+    if on_unit_sphere.dot(*normal) > 0.0 {
         on_unit_sphere
     } else {
         -on_unit_sphere
     }
 }
 
+#[inline]
 pub fn near_zero(v: DVec3) -> bool {
     const S: f64 = 1e-8;
     v.x.abs() < S && v.y.abs() < S && v.z.abs() < S

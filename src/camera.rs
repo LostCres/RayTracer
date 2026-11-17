@@ -5,6 +5,7 @@ pub struct Camera {
     pub sample_per_pixel: usize,
     pub max_depth: usize,
     pub image_height: usize, // Rendered image image_height
+    pub vfov: f64,
     pixel_sample_scale: f64,
     center: Point3,       // Camera center
     pixel00_loc: Point3,  // Location of pixel 0, 0
@@ -20,6 +21,7 @@ impl Camera {
             sample_per_pixel: 100,
             max_depth: 10,
             image_height: 1,
+            vfov: 90.0,
             center: Point3::ZERO,
             pixel_sample_scale: 0.0,
             pixel00_loc: Point3::ZERO,
@@ -46,12 +48,21 @@ impl Camera {
             self.image_width, self.image_height
         )?;
 
+        let mut cancel_render = false;
+
         for j in 0..self.image_height {
+            if !window.is_open() || window.is_key_down(Key::Escape) {
+                cancel_render = true;
+                break;
+            } //window
+
             let progress = format!(
                 "RayTracer | Progress: {:.2}%",
                 (j as f32 / self.image_height as f32) * 100.0
             );
             print!("\r{}", progress);
+            std::io::stdout().flush()?;
+
             window.set_title(&progress); //window rendering
 
             for i in 0..self.image_width {
@@ -63,12 +74,17 @@ impl Camera {
                 write_color(&mut writer, self.pixel_sample_scale * pixel_color)?;
                 buffer[j * self.image_width + i] = u32_color(self.pixel_sample_scale * pixel_color); //window rendering
             }
-            writeln!(writer, "")?;
+            writeln!(writer)?;
             window
                 .update_with_buffer(&buffer, self.image_width, self.image_height)
                 .unwrap(); //window rendering
         }
-        print!("\rDone.                        ");
+        if cancel_render {
+            println!("\rRender Cancelled             ");
+        } else {
+            println!("\rDone.                        ");
+        }
+
         writer.flush()?;
         Ok(())
     }
@@ -79,7 +95,9 @@ impl Camera {
         self.pixel_sample_scale = 1.0 / self.sample_per_pixel as f64;
 
         let focal_length = 1.0;
-        let viewport_height = 2.0;
+        let theta = self.vfov.to_radians();
+        let h = (theta / 2.0).tan();
+        let viewport_height = 2.0 * h * focal_length;
         let viewport_width = viewport_height * (self.image_width as f64 / self.image_height as f64);
         self.center = point3(0.0, 0.0, 0.0);
 
@@ -109,7 +127,7 @@ impl Camera {
                 }
             }
 
-            color(0.0, 0.0, 0.0);
+            return color(0.0, 0.0, 0.0);
         }
         let unit_direction = r.dir.normalize();
         let a = 0.5 * (unit_direction.y + 1.0);
@@ -127,6 +145,6 @@ impl Camera {
     }
 
     fn sample_square(&self) -> DVec3 {
-        dvec3(rand_f32() - 0.5, rand_f32() - 0.5, 0.0)
+        dvec3(rand_f64() - 0.5, rand_f64() - 0.5, 0.0)
     }
 }

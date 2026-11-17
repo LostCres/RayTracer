@@ -18,9 +18,9 @@ impl Sphere {
 impl Hittable for Sphere {
     fn hit(&self, r: &Ray, ray_t: Interval, rec: &mut HitRecord) -> bool {
         let oc = self.center - r.orig;
-        let a = DVec3::length_squared(r.dir);
-        let h = DVec3::dot(r.dir, oc);
-        let c = DVec3::length_squared(oc) - self.radius * self.radius;
+        let a = r.dir.length_squared();
+        let h = r.dir.dot(oc);
+        let c = oc.length_squared() - self.radius * self.radius;
         let determinant = h * h - a * c;
         if determinant < 0.0 {
             return false;

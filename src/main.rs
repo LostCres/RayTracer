@@ -29,22 +29,29 @@ fn main() {
 
     let mat_ground = Arc::new(Lambertian::new(color(0.8, 0.8, 0.0)));
     let mat_sphere = Arc::new(Lambertian::new(color(0.1, 0.2, 0.5)));
-    let mat_metal1 = Arc::new(Metal::new(color(0.8, 0.8, 0.8)));
-    let mat_metal2 = Arc::new(Metal::new(color(1.0, 0.2, 0.2)));
+    let mat_metal = Arc::new(Metal::new(color(0.8, 0.8, 0.8), 1.0));
+    let mat_dielec = Arc::new(Dielectric::new(1.50));
+    let mat_bubble = Arc::new(Dielectric::new(1.00 / 1.50));
+
     world.add(Arc::new(Sphere::new(
-        point3(0.0, 0.0, -1.0),
+        point3(0.0, 0.0, -1.2),
         0.5,
         mat_sphere,
     )));
     world.add(Arc::new(Sphere::new(
-        point3(1.2, 0.0, -1.0),
+        point3(1.0, 0.0, -1.0),
         0.5,
-        mat_metal1,
+        mat_metal,
     )));
     world.add(Arc::new(Sphere::new(
-        point3(-1.2, 0.0, -1.0),
+        point3(-1.0, 0.0, -1.0),
         0.5,
-        mat_metal2,
+        mat_dielec,
+    )));
+    world.add(Arc::new(Sphere::new(
+        point3(-1.0, 0.0, -1.0),
+        0.4,
+        mat_bubble,
     )));
     world.add(Arc::new(Sphere::new(
         point3(0.0, -100.5, -1.0),
@@ -55,9 +62,10 @@ fn main() {
     //camera
     let mut cam = Camera::new();
     cam.aspect_ratio = 16.0 / 9.0;
-    cam.image_width = 400;
-    cam.sample_per_pixel = 100;
-    cam.max_depth = 10;
+    cam.image_width = 720;
+    cam.sample_per_pixel = 500;
+    cam.max_depth = 50;
+    cam.vfov = 90.0;
 
     //render
     cam.render(&world, &mut window, &mut buffer).unwrap();
