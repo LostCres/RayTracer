@@ -3,19 +3,25 @@ pub struct Sphere {
     center: Ray,
     radius: f64,
     mat: Arc<dyn Material>,
+    bbox: AABB,
 }
 
 impl Sphere {
     pub fn new(
-        center1: Point3,
+        center: Point3,
         center2: impl Into<Option<Point3>>,
         radius: f64,
         mat: Arc<dyn Material>,
     ) -> Self {
+        let center_ray = ray(center, center2.into().unwrap_or(center) - center, 0.0);
+        let rvec = dvec3(radius, radius, radius);
+        let box1 = AABB::new_from_points(center_ray.at(0.0) - rvec, center_ray.at(0.0) + rvec);
+        let box2 = AABB::new_from_points(center_ray.at(1.0) - rvec, center_ray.at(1.0) + rvec);
         Self {
-            center: ray(center1, center2.into().unwrap_or(center1) - center1, 0.0),
+            center: center_ray,
             radius: radius.max(0.0),
             mat,
+            bbox: AABB::new_from_box(box1, box2),
         }
     }
 }
@@ -50,5 +56,9 @@ impl Hittable for Sphere {
         rec.mat = Some(Arc::clone(&self.mat));
 
         true
+    }
+
+    fn bounding_box(&self) -> AABB {
+        self.bbox
     }
 }

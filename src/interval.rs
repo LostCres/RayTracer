@@ -34,13 +34,20 @@ impl Interval {
         let padding = delta / 2.0;
         Self::new(self.min - padding, self.max + padding)
     }
+
+    pub fn interval(&self, x: &Interval) -> Self {
+        Self {
+            min: if self.min <= x.min { self.min } else { x.min },
+            max: if self.max >= x.max { self.max } else { x.max },
+        }
+    }
+
+    pub const EMPTY: Interval = Self::new(INFINITY, NEG_INFINITY);
+    pub const UNIVERSE: Interval = Self::new(NEG_INFINITY, INFINITY);
 }
 
 impl Default for Interval {
     fn default() -> Self {
-        EMPTY
+        Self::EMPTY
     }
 }
-
-pub const EMPTY: Interval = Interval::new(INFINITY, NEG_INFINITY);
-pub const UNIVERSE: Interval = Interval::new(NEG_INFINITY, INFINITY);

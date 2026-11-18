@@ -12,6 +12,7 @@ pub struct Camera {
     pub defocus_angle: f64,
     pub focus_dist: f64,
     pub background: Color,
+    pub use_sky: bool,
     pixel_sample_scale: f64,
     center: Point3,       // Camera center
     pixel00_loc: Point3,  // Location of pixel 0, 0
@@ -36,6 +37,7 @@ impl Camera {
             defocus_angle: 0.0,
             focus_dist: 10.0,
             background: Color::ZERO,
+            use_sky: true,
             center: Point3::ZERO,
             pixel_sample_scale: 0.0,
             pixel00_loc: Point3::ZERO,
@@ -65,7 +67,7 @@ impl Camera {
         )?;
 
         let mut cancel_render = false;
-
+        let now = time::Instant::now();
         for j in 0..self.image_height {
             if !window.is_open() || window.is_key_down(Key::Escape) {
                 cancel_render = true;
@@ -73,8 +75,9 @@ impl Camera {
             } //window
 
             let progress = format!(
-                "RayTracer | Progress: {:.2}%",
-                (j as f32 / self.image_height as f32) * 100.0
+                "RayTracer | Progress: {:.2}% | Render time: {:.2}s                 ",
+                (j as f32 / self.image_height as f32) * 100.0,
+                now.elapsed().as_secs_f32()
             );
             print!("\r{}", progress);
             std::io::stdout().flush()?;
@@ -95,10 +98,19 @@ impl Camera {
                 .update_with_buffer(&buffer, self.image_width, self.image_height)
                 .unwrap(); //window rendering
         }
+        let elapsed = now.elapsed().as_secs_f32();
+        let progess = format!(
+            "RayTracer | Progress: Done   | Render time: {:.2}s                 ",
+            elapsed
+        );
         if cancel_render {
-            println!("\rRender Cancelled             ");
+            println!(
+                "\rRayTracer | Render Cancelled | Render time: {:.2}s                 ",
+                elapsed
+            );
         } else {
-            println!("\rDone.                        ");
+            window.set_title(&progess);
+            println!("\r{}", progess);
         }
 
         writer.flush()?;
@@ -157,10 +169,13 @@ impl Camera {
 
             return color(0.0, 0.0, 0.0);
         }
-        self.background
-        // let unit_direction = r.dir().normalize();
-        // let a = 0.5 * (unit_direction.y + 1.0);
-        // (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0)
+        if self.use_sky {
+            let unit_direction = r.dir().normalize();
+            let a = 0.5 * (unit_direction.y + 1.0);
+            (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0)
+        } else {
+            self.background
+        }
     }
 
     fn get_ray(&self, i: usize, j: usize) -> Ray {

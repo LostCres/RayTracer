@@ -1,3 +1,5 @@
+mod aabb;
+mod bvh;
 mod camera;
 mod color;
 mod hittable;
@@ -37,36 +39,36 @@ fn main() {
 
     //small sphere scatter
 
-    // for a in -11..11 {
-    //     for b in -11..11 {
-    //         let choose_mat = rand_f64();
-    //         let center = point3(
-    //             a as f64 + 0.9 * rand_f64(),
-    //             0.2,
-    //             b as f64 + 0.9 * rand_f64(),
-    //         );
-    //         let mut center2 = DVec3::default(); //center2 motion
+    for a in -11..11 {
+        for b in -11..11 {
+            let choose_mat = rand_f64();
+            let center = point3(
+                a as f64 + 0.9 * rand_f64(),
+                0.2,
+                b as f64 + 0.9 * rand_f64(),
+            );
+            let mut center2 = DVec3::default(); //center2 motion
 
-    //         if (center - point3(4.0, 0.2, 0.0)).length() > 0.9 {
-    //             let sphere_material: Arc<dyn Material> = if choose_mat < 0.8 {
-    //                 // diffuse
-    //                 let albedo = rand_dvec3() * rand_dvec3();
-    //                 center2 = center + dvec3(0.0, rand_f64_range(0.0, 0.5), 0.0); //center2 motion
-    //                 Arc::new(Lambertian::new(albedo))
-    //             } else if choose_mat < 0.95 {
-    //                 // metal
-    //                 let albedo = rand_dvec3_range(0.5, 1.0);
-    //                 let fuzz = rand_f64_range(0.0, 0.5);
-    //                 Arc::new(Metal::new(albedo, fuzz))
-    //             } else {
-    //                 // glass
-    //                 Arc::new(Dielectric::new(1.5))
-    //             };
+            if (center - point3(4.0, 0.2, 0.0)).length() > 0.9 {
+                let sphere_material: Arc<dyn Material> = if choose_mat < 0.8 {
+                    // diffuse
+                    let albedo = rand_dvec3() * rand_dvec3();
+                    center2 = center + dvec3(0.0, rand_f64_range(0.0, 0.5), 0.0); //center2 motion
+                    Arc::new(Lambertian::new(albedo))
+                } else if choose_mat < 0.95 {
+                    // metal
+                    let albedo = rand_dvec3_range(0.5, 1.0);
+                    let fuzz = rand_f64_range(0.0, 0.5);
+                    Arc::new(Metal::new(albedo, fuzz))
+                } else {
+                    // glass
+                    Arc::new(Dielectric::new(1.5))
+                };
 
-    //             world.add(Arc::new(Sphere::new(center, center2, 0.2, sphere_material)));
-    //         }
-    //     }
-    // }
+                world.add(Arc::new(Sphere::new(center, None, 0.2, sphere_material)));
+            }
+        }
+    }
 
     let material1 = Arc::new(Dielectric::new(1.5));
     world.add(Arc::new(Sphere::new(
@@ -100,11 +102,13 @@ fn main() {
         material4,
     )));
 
+    world = HittableList::new(Arc::new(BVHNode::new_from_list(world)));
+
     //camera
     let mut cam = Camera::new();
     cam.aspect_ratio = 16.0 / 9.0;
     cam.image_width = 400;
-    cam.sample_per_pixel = 100;
+    cam.sample_per_pixel = 10;
     cam.max_depth = 20;
 
     cam.vfov = 20.0;
@@ -116,11 +120,11 @@ fn main() {
     cam.focus_dist = 10.0;
 
     cam.background = color(0.0, 0.0, 0.0);
+    cam.use_sky = false;
 
     //render
     cam.render(&world, &mut window, &mut buffer).unwrap();
 
-    window.set_title("RayTracer | Done");
     while window.is_open() && !window.is_key_down(Key::Escape) {
         window
             .update_with_buffer(&buffer, cam.image_width, cam.image_height)

@@ -1,11 +1,18 @@
 use crate::prelude::*;
 #[derive(Default)]
 pub struct HittableList {
-    objects: Vec<Arc<dyn Hittable>>,
+    pub objects: Vec<Arc<dyn Hittable>>,
+    bbox: AABB,
 }
 
 impl HittableList {
+    pub fn new(object: Arc<dyn Hittable>) -> Self {
+        let mut list = Self::default();
+        list.add(object);
+        list
+    }
     pub fn add(&mut self, object: Arc<dyn Hittable>) {
+        self.bbox = AABB::new_from_box(self.bbox, object.bounding_box());
         self.objects.push(object);
     }
     pub fn clear(&mut self) {
@@ -31,5 +38,8 @@ impl Hittable for HittableList {
             }
         }
         hit_anything
+    }
+    fn bounding_box(&self) -> AABB {
+        self.bbox
     }
 }

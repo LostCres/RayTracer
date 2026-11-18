@@ -1,3 +1,5 @@
+pub use crate::aabb::AABB;
+pub use crate::bvh::BVHNode;
 pub use crate::camera::Camera;
 pub use crate::color::{u32_color, write_color};
 pub use crate::hittable::{HitRecord, Hittable};
@@ -11,6 +13,7 @@ pub use glam::{DVec3, dvec3};
 pub use std::fs::File;
 pub use std::io::{BufWriter, Write};
 pub use std::sync::Arc;
+pub use std::time;
 
 //window
 pub use minifb::{Key, Window, WindowOptions};
@@ -25,6 +28,8 @@ pub const PI: f64 = 3.1415926535897932385;
 pub type Color = DVec3;
 pub type Point3 = DVec3;
 
+//shortform
+
 #[inline]
 pub fn color(r: f64, g: f64, b: f64) -> Color {
     DVec3::new(r, g, b)
@@ -36,6 +41,16 @@ pub fn point3(x: f64, y: f64, z: f64) -> Point3 {
 #[inline]
 pub fn ray(orig: DVec3, dir: DVec3, tm: f64) -> Ray {
     Ray::new(orig, dir, tm)
+}
+
+pub fn interval(min: f64, max: f64) -> Interval {
+    Interval { min, max }
+}
+
+//utility
+#[inline]
+pub fn rand_u8_range(min: u8, max: u8) -> u8 {
+    (min as f64 + (max as f64 + 1.0 - min as f64) * rand_f64()) as u8
 }
 
 #[inline]
