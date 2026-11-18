@@ -37,40 +37,40 @@ fn main() {
 
     //small sphere scatter
 
-    for a in -11..11 {
-        for b in -11..11 {
-            let choose_mat = rand_f64();
-            let center = point3(
-                a as f64 + 0.9 * rand_f64(),
-                0.2,
-                b as f64 + 0.9 * rand_f64(),
-            );
-            let mut center2 = DVec3::default(); //center2 motion
+    // for a in -11..11 {
+    //     for b in -11..11 {
+    //         let choose_mat = rand_f64();
+    //         let center = point3(
+    //             a as f64 + 0.9 * rand_f64(),
+    //             0.2,
+    //             b as f64 + 0.9 * rand_f64(),
+    //         );
+    //         let mut center2 = DVec3::default(); //center2 motion
 
-            if (center - point3(4.0, 0.2, 0.0)).length() > 0.9 {
-                let sphere_material: Arc<dyn Material> = if choose_mat < 0.8 {
-                    // diffuse
-                    let albedo = rand_dvec3() * rand_dvec3();
-                    center2 = center + dvec3(0.0, rand_f64_range(0.0, 0.5), 0.0); //center2 motion
-                    Arc::new(Lambertian::new(albedo))
-                } else if choose_mat < 0.95 {
-                    // metal
-                    let albedo = rand_dvec3_range(0.5, 1.0);
-                    let fuzz = rand_f64_range(0.0, 0.5);
-                    Arc::new(Metal::new(albedo, fuzz))
-                } else {
-                    // glass
-                    Arc::new(Dielectric::new(1.5))
-                };
+    //         if (center - point3(4.0, 0.2, 0.0)).length() > 0.9 {
+    //             let sphere_material: Arc<dyn Material> = if choose_mat < 0.8 {
+    //                 // diffuse
+    //                 let albedo = rand_dvec3() * rand_dvec3();
+    //                 center2 = center + dvec3(0.0, rand_f64_range(0.0, 0.5), 0.0); //center2 motion
+    //                 Arc::new(Lambertian::new(albedo))
+    //             } else if choose_mat < 0.95 {
+    //                 // metal
+    //                 let albedo = rand_dvec3_range(0.5, 1.0);
+    //                 let fuzz = rand_f64_range(0.0, 0.5);
+    //                 Arc::new(Metal::new(albedo, fuzz))
+    //             } else {
+    //                 // glass
+    //                 Arc::new(Dielectric::new(1.5))
+    //             };
 
-                world.add(Arc::new(Sphere::new(center, center2, 0.2, sphere_material)));
-            }
-        }
-    }
+    //             world.add(Arc::new(Sphere::new(center, center2, 0.2, sphere_material)));
+    //         }
+    //     }
+    // }
 
     let material1 = Arc::new(Dielectric::new(1.5));
     world.add(Arc::new(Sphere::new(
-        point3(0.0, 1.0, 0.0),
+        point3(0.0, 1.0, 2.0),
         None,
         1.0,
         material1,
@@ -78,7 +78,7 @@ fn main() {
 
     let material2 = Arc::new(Lambertian::new(color(0.4, 0.2, 0.1)));
     world.add(Arc::new(Sphere::new(
-        point3(-4.0, 1.0, 0.0),
+        point3(-0.5, 1.0, -1.5),
         None,
         1.0,
         material2,
@@ -92,6 +92,14 @@ fn main() {
         material3,
     )));
 
+    let material4 = Arc::new(DiffuseLight::new(color(1.0, 0.5, 0.5), 5.0));
+    world.add(Arc::new(Sphere::new(
+        point3(0.0, 2.0, 0.0),
+        None,
+        0.5,
+        material4,
+    )));
+
     //camera
     let mut cam = Camera::new();
     cam.aspect_ratio = 16.0 / 9.0;
@@ -100,12 +108,14 @@ fn main() {
     cam.max_depth = 20;
 
     cam.vfov = 20.0;
-    cam.lookfrom = point3(13.0, 2.0, 3.0);
+    cam.lookfrom = point3(13.0, 2.0, 7.0);
     cam.lookat = point3(0.0, 0.0, 0.0);
     cam.vup = dvec3(0.0, 1.0, 0.0);
 
     cam.defocus_angle = 0.6;
     cam.focus_dist = 10.0;
+
+    cam.background = color(0.0, 0.0, 0.0);
 
     //render
     cam.render(&world, &mut window, &mut buffer).unwrap();

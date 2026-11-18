@@ -11,6 +11,7 @@ pub struct Camera {
     pub vup: DVec3,
     pub defocus_angle: f64,
     pub focus_dist: f64,
+    pub background: Color,
     pixel_sample_scale: f64,
     center: Point3,       // Camera center
     pixel00_loc: Point3,  // Location of pixel 0, 0
@@ -34,6 +35,7 @@ impl Camera {
             vup: dvec3(0.0, 1.0, 0.0),
             defocus_angle: 0.0,
             focus_dist: 10.0,
+            background: Color::ZERO,
             center: Point3::ZERO,
             pixel_sample_scale: 0.0,
             pixel00_loc: Point3::ZERO,
@@ -83,7 +85,7 @@ impl Camera {
                 let mut pixel_color = color(0.0, 0.0, 0.0);
                 for _ in 0..self.sample_per_pixel {
                     let r = self.get_ray(i, j);
-                    pixel_color += Self::ray_color(&r, self.max_depth, world);
+                    pixel_color += self.ray_color(&r, self.max_depth, world);
                 }
                 write_color(&mut writer, self.pixel_sample_scale * pixel_color)?;
                 buffer[j * self.image_width + i] = u32_color(self.pixel_sample_scale * pixel_color); //window rendering
@@ -110,7 +112,6 @@ impl Camera {
 
         self.center = self.lookfrom;
 
-        let focal_length = (self.lookfrom - self.lookat).length();
         let theta = self.vfov.to_radians();
         let h = (theta / 2.0).tan();
         let viewport_height = 2.0 * h * self.focus_dist;
@@ -136,7 +137,7 @@ impl Camera {
         self.defocus_disk_v = v * defocus_radius;
     }
 
-    fn ray_color(r: &Ray, depth: usize, world: &dyn Hittable) -> Color {
+    fn ray_color(&self, r: &Ray, depth: usize, world: &dyn Hittable) -> Color {
         if depth <= 0 {
             return color(0.0, 0.0, 0.0);
         }
@@ -145,16 +146,21 @@ impl Camera {
             let mut scattered = Ray::default();
             let mut attenuation = Color::default();
             if let Some(mat) = &rec.mat {
+                let color_from_emission = mat.emitted();
                 if mat.scatter(r, &rec, &mut attenuation, &mut scattered) {
-                    return attenuation * Self::ray_color(&scattered, depth - 1, world);
+                    return color_from_emission
+                        + (attenuation * self.ray_color(&scattered, depth - 1, world));
+                } else {
+                    return color_from_emission;
                 }
             }
 
             return color(0.0, 0.0, 0.0);
         }
-        let unit_direction = r.dir().normalize();
-        let a = 0.5 * (unit_direction.y + 1.0);
-        (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0)
+        self.background
+        // let unit_direction = r.dir().normalize();
+        // let a = 0.5 * (unit_direction.y + 1.0);
+        // (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0)
     }
 
     fn get_ray(&self, i: usize, j: usize) -> Ray {

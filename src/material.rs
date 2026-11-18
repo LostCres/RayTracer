@@ -8,42 +8,19 @@ pub trait Material {
         attenuation: &mut Color,
         scattered: &mut Ray,
     ) -> bool;
-}
-pub struct Lambertian {
-    albedo: Color,
-}
-pub struct Metal {
-    albedo: Color,
-    fuzz: f64,
+
+    fn emitted(&self) -> Color {
+        color(0.0, 0.0, 0.0)
+    }
 }
 
-pub struct Dielectric {
-    ior: f64,
+pub struct Lambertian {
+    albedo: Color,
 }
 
 impl Lambertian {
     pub fn new(albedo: Color) -> Self {
         Self { albedo }
-    }
-}
-
-impl Metal {
-    pub fn new(albedo: Color, fuzz: f64) -> Self {
-        Self {
-            albedo,
-            fuzz: if fuzz < 1.0 { fuzz } else { 1.0 },
-        }
-    }
-}
-
-impl Dielectric {
-    pub fn new(ior: f64) -> Self {
-        Self { ior }
-    }
-    fn reflectance(cos_theta: f64, ri: f64) -> f64 {
-        let mut r0 = (1.0 - ri) / (1.0 + ri);
-        r0 = r0 * r0;
-        r0 + (1.0 - r0) * (1.0 - cos_theta).powi(5)
     }
 }
 
@@ -65,6 +42,20 @@ impl Material for Lambertian {
     }
 }
 
+pub struct Metal {
+    albedo: Color,
+    fuzz: f64,
+}
+
+impl Metal {
+    pub fn new(albedo: Color, fuzz: f64) -> Self {
+        Self {
+            albedo,
+            fuzz: if fuzz < 1.0 { fuzz } else { 1.0 },
+        }
+    }
+}
+
 impl Material for Metal {
     fn scatter(
         &self,
@@ -78,6 +69,21 @@ impl Material for Metal {
         *scattered = ray(rec.p, reflected, r_in.time());
         *attenuation = self.albedo;
         scattered.dir().dot(rec.normal) > 0.0
+    }
+}
+
+pub struct Dielectric {
+    ior: f64,
+}
+
+impl Dielectric {
+    pub fn new(ior: f64) -> Self {
+        Self { ior }
+    }
+    fn reflectance(cos_theta: f64, ri: f64) -> f64 {
+        let mut r0 = (1.0 - ri) / (1.0 + ri);
+        r0 = r0 * r0;
+        r0 + (1.0 - r0) * (1.0 - cos_theta).powi(5)
     }
 }
 
@@ -109,5 +115,31 @@ impl Material for Dielectric {
         *scattered = ray(rec.p, direction, r_in.time());
         *attenuation = color(1.0, 1.0, 1.0);
         true
+    }
+}
+
+pub struct DiffuseLight {
+    emit: Color,
+    strength: f64,
+}
+
+impl DiffuseLight {
+    pub fn new(emit: Color, strength: f64) -> Self {
+        Self { emit, strength }
+    }
+}
+
+impl Material for DiffuseLight {
+    fn scatter(
+        &self,
+        _r_in: &Ray,
+        _rec: &HitRecord,
+        _attenuation: &mut Color,
+        _scattered: &mut Ray,
+    ) -> bool {
+        false
+    }
+    fn emitted(&self) -> Color {
+        self.emit * self.strength
     }
 }
