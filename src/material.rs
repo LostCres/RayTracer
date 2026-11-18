@@ -1,6 +1,6 @@
 use crate::prelude::*;
 
-pub trait Material {
+pub trait Material: Send + Sync {
     fn scatter(
         &self,
         r_in: &Ray,

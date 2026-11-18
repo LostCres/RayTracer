@@ -55,64 +55,100 @@ impl Camera {
     ) -> std::io::Result<()> {
         self.initialize();
 
+        let width = self.image_width;
+        let height = self.image_height;
+        buffer.resize(width * height, 0); //window rendering
+
+        let shared_u32 = Mutex::new(vec![0u32; width * height]);
+        let mut hdr_pixels = vec![color(0.0, 0.0, 0.0); width * height];
+
+        let completed_rows = AtomicUsize::new(0);
+        let cancel_flag = AtomicBool::new(false);
+
+        let now = Instant::now();
+        let cam_ref: &Self = self; //read only
+        thread::scope(|s| {
+            s.spawn(|| {
+                hdr_pixels.par_chunks_mut(width).enumerate().for_each_init(
+                    || vec![0u32; width],
+                    |u32_row, (j, hdr_row)| {
+                        if cancel_flag.load(Ordering::Relaxed) {
+                            return;
+                        }
+                        for i in 0..width {
+                            let mut pixel_color = color(0.0, 0.0, 0.0);
+                            for _ in 0..cam_ref.sample_per_pixel {
+                                let r = cam_ref.get_ray(i, j);
+                                pixel_color += cam_ref.ray_color(&r, cam_ref.max_depth, world);
+                            }
+                            let final_color = cam_ref.pixel_sample_scale * pixel_color;
+                            hdr_row[i] = final_color;
+                            u32_row[i] = u32_color(final_color);
+                        }
+
+                        let start = j * width;
+
+                        shared_u32.lock().unwrap()[start..start + width].copy_from_slice(&u32_row);
+                        completed_rows.fetch_add(1, Ordering::Relaxed);
+                    },
+                );
+            });
+            while completed_rows.load(Ordering::Relaxed) < height {
+                if !window.is_open() || window.is_key_down(Key::Escape) {
+                    cancel_flag.store(true, Ordering::Relaxed);
+                    break;
+                }
+                let rows_done = completed_rows.load(Ordering::Relaxed);
+                let progress = format!(
+                    "RayTracer | Progress: {:.2}% | Render time: {}                 ",
+                    (rows_done as f32 / self.image_height as f32) * 100.0,
+                    get_time(now.elapsed().as_secs_f32())
+                );
+                print!("\r{}", progress);
+                let _ = std::io::stdout().flush();
+
+                window.set_title(&progress); //window rendering
+
+                buffer.copy_from_slice(&shared_u32.lock().unwrap());
+                let _ = window.update_with_buffer(buffer, width, height);
+
+                thread::sleep(Duration::from_millis(16));
+            }
+        });
+        buffer.copy_from_slice(&shared_u32.lock().unwrap());
+        let _ = window.update_with_buffer(buffer, width, height);
+
+        let elapsed = get_time(now.elapsed().as_secs_f32());
+        if cancel_flag.load(Ordering::Relaxed) {
+            println!(
+                "\rRayTracer | Render Cancelled | Render time: {}                 ",
+                elapsed
+            );
+            return Ok(());
+        }
+
+        let progess = format!(
+            "RayTracer | Progress: Done   | Render time: {}                 ",
+            elapsed
+        );
+        println!("\r{}", progess);
+        window.set_title(&progess);
+
+        //write to image.ppm
         let file = File::create("image.ppm")?;
         let mut writer = BufWriter::new(file);
-
-        buffer.resize(self.image_width * self.image_height, 0); //window rendering
-
         writeln!(
             writer,
             "P3\n{} {} \n255",
             self.image_width, self.image_height
         )?;
 
-        let mut cancel_render = false;
-        let now = time::Instant::now();
-        for j in 0..self.image_height {
-            if !window.is_open() || window.is_key_down(Key::Escape) {
-                cancel_render = true;
-                break;
-            } //window
-
-            let progress = format!(
-                "RayTracer | Progress: {:.2}% | Render time: {:.2}s                 ",
-                (j as f32 / self.image_height as f32) * 100.0,
-                now.elapsed().as_secs_f32()
-            );
-            print!("\r{}", progress);
-            std::io::stdout().flush()?;
-
-            window.set_title(&progress); //window rendering
-
-            for i in 0..self.image_width {
-                let mut pixel_color = color(0.0, 0.0, 0.0);
-                for _ in 0..self.sample_per_pixel {
-                    let r = self.get_ray(i, j);
-                    pixel_color += self.ray_color(&r, self.max_depth, world);
-                }
-                write_color(&mut writer, self.pixel_sample_scale * pixel_color)?;
-                buffer[j * self.image_width + i] = u32_color(self.pixel_sample_scale * pixel_color); //window rendering
+        for j in 0..height {
+            for i in 0..width {
+                write_color(&mut writer, hdr_pixels[j * width + i])?;
             }
             writeln!(writer)?;
-            window
-                .update_with_buffer(&buffer, self.image_width, self.image_height)
-                .unwrap(); //window rendering
         }
-        let elapsed = now.elapsed().as_secs_f32();
-        let progess = format!(
-            "RayTracer | Progress: Done   | Render time: {:.2}s                 ",
-            elapsed
-        );
-        if cancel_render {
-            println!(
-                "\rRayTracer | Render Cancelled | Render time: {:.2}s                 ",
-                elapsed
-            );
-        } else {
-            window.set_title(&progess);
-            println!("\r{}", progess);
-        }
-
         writer.flush()?;
         Ok(())
     }

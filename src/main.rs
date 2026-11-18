@@ -107,8 +107,8 @@ fn main() {
     //camera
     let mut cam = Camera::new();
     cam.aspect_ratio = 16.0 / 9.0;
-    cam.image_width = 400;
-    cam.sample_per_pixel = 10;
+    cam.image_width = 640;
+    cam.sample_per_pixel = 50;
     cam.max_depth = 20;
 
     cam.vfov = 20.0;

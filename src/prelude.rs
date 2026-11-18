@@ -10,10 +10,14 @@ pub use crate::ray::Ray;
 pub use crate::sphere::Sphere;
 
 pub use glam::{DVec3, dvec3};
+pub use rayon::prelude::*; // multithreading Rayon
 pub use std::fs::File;
 pub use std::io::{BufWriter, Write};
 pub use std::sync::Arc;
-pub use std::time;
+pub use std::sync::Mutex;
+pub use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+pub use std::thread;
+pub use std::time::{Duration, Instant};
 
 //window
 pub use minifb::{Key, Window, WindowOptions};
@@ -45,6 +49,18 @@ pub fn ray(orig: DVec3, dir: DVec3, tm: f64) -> Ray {
 
 pub fn interval(min: f64, max: f64) -> Interval {
     Interval { min, max }
+}
+
+//time
+pub fn get_time(secs: f32) -> String {
+    let min = (secs / 60.0) as u32;
+    let sec = secs - min as f32 * 60.0;
+    format!(
+        "{}m: {}s: {}",
+        min,
+        sec as u32,
+        ((sec * 100.0) as u32 - sec as u32 * 100)
+    )
 }
 
 //utility
