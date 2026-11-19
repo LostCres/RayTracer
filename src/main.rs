@@ -107,9 +107,10 @@ fn main() {
     //camera
     let mut cam = Camera::new();
     cam.aspect_ratio = 16.0 / 9.0;
-    cam.image_width = 640;
-    cam.sample_per_pixel = 50;
+    cam.image_width = 1280;
+    cam.sample_per_pixel = 20;
     cam.max_depth = 20;
+    cam.tile_size = 64;
 
     cam.vfov = 20.0;
     cam.lookfrom = point3(13.0, 2.0, 7.0);
@@ -120,7 +121,7 @@ fn main() {
     cam.focus_dist = 10.0;
 
     cam.background = color(0.0, 0.0, 0.0);
-    cam.use_sky = false;
+    cam.use_sky = true;
 
     //render
     cam.render(&world, &mut window, &mut buffer).unwrap();

@@ -13,6 +13,7 @@ pub struct Camera {
     pub focus_dist: f64,
     pub background: Color,
     pub use_sky: bool,
+    pub tile_size: usize,
     pixel_sample_scale: f64,
     center: Point3,       // Camera center
     pixel00_loc: Point3,  // Location of pixel 0, 0
@@ -38,6 +39,7 @@ impl Camera {
             focus_dist: 10.0,
             background: Color::ZERO,
             use_sky: true,
+            tile_size: 32,
             center: Point3::ZERO,
             pixel_sample_scale: 0.0,
             pixel00_loc: Point3::ZERO,
@@ -60,48 +62,71 @@ impl Camera {
         buffer.resize(width * height, 0); //window rendering
 
         let shared_u32 = Mutex::new(vec![0u32; width * height]);
-        let mut hdr_pixels = vec![color(0.0, 0.0, 0.0); width * height];
 
-        let completed_rows = AtomicUsize::new(0);
+        let mut tiles = Vec::new();
+
+        //top left corner for start points
+        for x in (0..width).step_by(self.tile_size) {
+            for y in (0..height).step_by(self.tile_size) {
+                tiles.push((x, y));
+            }
+        }
+        let tile_count = tiles.len();
+
+        let completed_tiles = AtomicUsize::new(0);
         let cancel_flag = AtomicBool::new(false);
 
         let now = Instant::now();
         let cam_ref: &Self = self; //read only
         thread::scope(|s| {
             s.spawn(|| {
-                hdr_pixels.par_chunks_mut(width).enumerate().for_each_init(
-                    || vec![0u32; width],
-                    |u32_row, (j, hdr_row)| {
-                        if cancel_flag.load(Ordering::Relaxed) {
-                            return;
-                        }
-                        for i in 0..width {
+                tiles.par_iter().for_each(|&(tx, ty)| {
+                    if cancel_flag.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    let tx_end = (tx + cam_ref.tile_size).min(width);
+                    let ty_end = (ty + cam_ref.tile_size).min(height);
+
+                    let tile_w = tx_end - tx;
+                    let tile_h = ty_end - ty;
+                    let mut u32_tile = vec![0u32; tile_w * tile_h];
+
+                    for j in ty..ty_end {
+                        let local_y = j - ty;
+                        for i in tx..tx_end {
+                            let local_x = i - tx;
+
                             let mut pixel_color = color(0.0, 0.0, 0.0);
                             for _ in 0..cam_ref.sample_per_pixel {
                                 let r = cam_ref.get_ray(i, j);
                                 pixel_color += cam_ref.ray_color(&r, cam_ref.max_depth, world);
                             }
                             let final_color = cam_ref.pixel_sample_scale * pixel_color;
-                            hdr_row[i] = final_color;
-                            u32_row[i] = u32_color(final_color);
+                            u32_tile[local_y * tile_w + local_x] = u32_color(final_color);
                         }
+                    }
 
-                        let start = j * width;
+                    let mut dst = shared_u32.lock().unwrap();
+                    for local_y in 0..tile_h {
+                        let dst_start = (ty + local_y) * width + tx;
+                        let src_start = local_y * tile_w;
+                        dst[dst_start..dst_start + tile_w]
+                            .copy_from_slice(&u32_tile[src_start..src_start + tile_w]);
+                    }
+                    drop(dst);
 
-                        shared_u32.lock().unwrap()[start..start + width].copy_from_slice(&u32_row);
-                        completed_rows.fetch_add(1, Ordering::Relaxed);
-                    },
-                );
+                    completed_tiles.fetch_add(1, Ordering::Relaxed);
+                });
             });
-            while completed_rows.load(Ordering::Relaxed) < height {
+            while completed_tiles.load(Ordering::Relaxed) < tile_count {
                 if !window.is_open() || window.is_key_down(Key::Escape) {
                     cancel_flag.store(true, Ordering::Relaxed);
                     break;
                 }
-                let rows_done = completed_rows.load(Ordering::Relaxed);
+                let tiles_done = completed_tiles.load(Ordering::Relaxed);
                 let progress = format!(
                     "RayTracer | Progress: {:.2}% | Render time: {}                 ",
-                    (rows_done as f32 / self.image_height as f32) * 100.0,
+                    (tiles_done as f32 / tile_count as f32) * 100.0,
                     get_time(now.elapsed().as_secs_f32())
                 );
                 print!("\r{}", progress);
@@ -120,10 +145,12 @@ impl Camera {
 
         let elapsed = get_time(now.elapsed().as_secs_f32());
         if cancel_flag.load(Ordering::Relaxed) {
-            println!(
-                "\rRayTracer | Render Cancelled | Render time: {}                 ",
+            let progess = format!(
+                "RayTracer | Render Cancelled | Render time: {}                 ",
                 elapsed
             );
+            window.set_title(&progess);
+            println!("\r{}", progess);
             return Ok(());
         }
 
@@ -143,9 +170,17 @@ impl Camera {
             self.image_width, self.image_height
         )?;
 
+        let pixels = shared_u32.lock().unwrap();
         for j in 0..height {
             for i in 0..width {
-                write_color(&mut writer, hdr_pixels[j * width + i])?;
+                let p = pixels[j * width + i];
+                write!(
+                    writer,
+                    "{}\t{}\t{}\t",
+                    (p >> 16) & 0xFF,
+                    (p >> 8) & 0xFF,
+                    p & 0xFF
+                )?;
             }
             writeln!(writer)?;
         }
