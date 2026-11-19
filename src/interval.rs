@@ -42,8 +42,14 @@ impl Interval {
         }
     }
 
-    pub const EMPTY: Interval = Self::new(INFINITY, NEG_INFINITY);
-    pub const UNIVERSE: Interval = Self::new(NEG_INFINITY, INFINITY);
+    pub const EMPTY: Interval = Self {
+        min: INFINITY,
+        max: NEG_INFINITY,
+    };
+    pub const UNIVERSE: Interval = Self {
+        min: NEG_INFINITY,
+        max: INFINITY,
+    };
 }
 
 impl Default for Interval {

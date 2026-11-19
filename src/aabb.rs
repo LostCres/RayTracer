@@ -7,11 +7,13 @@ pub struct AABB {
 }
 
 impl AABB {
-    pub const fn new(x: Interval, y: Interval, z: Interval) -> Self {
-        Self { x, y, z }
+    pub fn new(x: Interval, y: Interval, z: Interval) -> Self {
+        let mut aabb = Self { x, y, z };
+        aabb.pad_to_minimum();
+        aabb
     }
     pub fn new_from_points(a: Point3, b: Point3) -> Self {
-        Self {
+        let mut aabb = Self {
             x: if a[0] <= b[0] {
                 interval(a[0], b[0])
             } else {
@@ -27,7 +29,9 @@ impl AABB {
             } else {
                 interval(b[2], a[2])
             },
-        }
+        };
+        aabb.pad_to_minimum();
+        aabb
     }
 
     pub fn new_from_box(box0: AABB, box1: AABB) -> Self {
@@ -89,7 +93,27 @@ impl AABB {
         }
     }
 
-    pub const EMPTY: AABB = Self::new(Interval::EMPTY, Interval::EMPTY, Interval::EMPTY);
-    pub const UNIVERSE: AABB =
-        Self::new(Interval::UNIVERSE, Interval::UNIVERSE, Interval::UNIVERSE);
+    fn pad_to_minimum(&mut self) {
+        let delta = 0.0001;
+        if self.x.size() < delta {
+            self.x = self.x.expand(delta)
+        };
+        if self.y.size() < delta {
+            self.y = self.y.expand(delta)
+        };
+        if self.z.size() < delta {
+            self.z = self.z.expand(delta)
+        };
+    }
+
+    pub const EMPTY: AABB = Self {
+        x: Interval::EMPTY,
+        y: Interval::EMPTY,
+        z: Interval::EMPTY,
+    };
+    pub const UNIVERSE: AABB = Self {
+        x: Interval::UNIVERSE,
+        y: Interval::UNIVERSE,
+        z: Interval::UNIVERSE,
+    };
 }

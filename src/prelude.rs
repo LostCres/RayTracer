@@ -6,6 +6,7 @@ pub use crate::hittable::{HitRecord, Hittable};
 pub use crate::hittable_list::HittableList;
 pub use crate::interval::Interval;
 pub use crate::material::*;
+pub use crate::quad::Quad;
 pub use crate::ray::Ray;
 pub use crate::sphere::Sphere;
 

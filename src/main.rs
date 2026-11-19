@@ -7,6 +7,7 @@ mod hittable_list;
 mod interval;
 mod material;
 mod prelude;
+mod quad;
 mod ray;
 mod sphere;
 
@@ -94,12 +95,20 @@ fn main() {
         material3,
     )));
 
-    let material4 = Arc::new(DiffuseLight::new(color(1.0, 0.5, 0.5), 5.0));
+    let material4 = Arc::new(DiffuseLight::new(color(1.0, 0.5, 0.5), 1.0));
     world.add(Arc::new(Sphere::new(
         point3(0.0, 2.0, 0.0),
         None,
         0.5,
         material4,
+    )));
+
+    let material5 = Arc::new(DiffuseLight::new(color(0.0, 0.0, 1.0), 5.0));
+    world.add(Arc::new(Quad::new(
+        point3(0.0, 1.0, 2.0),
+        dvec3(0.0, 1.0, 0.0),
+        dvec3(1.0, 0.0, 0.0),
+        material5,
     )));
 
     world = HittableList::new(Arc::new(BVHNode::new_from_list(world)));
@@ -108,7 +117,7 @@ fn main() {
     let mut cam = Camera::new();
     cam.aspect_ratio = 16.0 / 9.0;
     cam.image_width = 1280;
-    cam.sample_per_pixel = 20;
+    cam.sample_per_pixel = 50;
     cam.max_depth = 20;
     cam.tile_size = 64;
 
@@ -121,7 +130,7 @@ fn main() {
     cam.focus_dist = 10.0;
 
     cam.background = color(0.0, 0.0, 0.0);
-    cam.use_sky = true;
+    cam.use_sky = false;
 
     //render
     cam.render(&world, &mut window, &mut buffer).unwrap();
